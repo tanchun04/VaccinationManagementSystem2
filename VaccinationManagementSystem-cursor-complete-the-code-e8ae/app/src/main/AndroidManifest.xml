@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    package="com.example.vaccinationmanagementsystem">
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.VaccinationManagementSystem"
+        tools:ignore="ExtraText">
+
+        <!-- Màn hình đăng nhập: Activity khởi động chính -->
+        <activity
+            android:name=".LoginActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Các activity còn lại -->
+        <activity android:name=".MainActivity" android:exported="false" />
+        <activity android:name=".AccountActivity" android:exported="false" />
+        <activity android:name=".AppointmentActivity" android:exported="false" />
+        <activity android:name=".CertificateActivity" android:exported="false" />
+        <activity android:name=".NotificationActivity" android:exported="false" />
+        <activity android:name=".QRScannerActivity" android:exported="false" />
+        <activity android:name=".ScheduleActivity" android:exported="false" />
+        <activity android:name=".StatisticsActivity" android:exported="false" />
+        <activity android:name=".SurveyActivity" android:exported="false" />
+        <activity android:name=".UpdateStatusActivity" android:exported="false" />
+        <activity android:name=".VaccineManagementActivity" android:exported="false" />
+        ><!-- Các lớp adapter hoặc model (không phải activity) thì KHÔNG cần khai báo -->
+        <!-- Ví dụ: AppointmentAdapter, VaccineAdapter, FeatureAdapter, Vaccine, Feature, VaccinationRecord -->
+    </application>
+
+</manifest>
