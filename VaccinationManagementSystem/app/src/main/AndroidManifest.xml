@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    package="com.example.vaccinationmanagementsystem">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.VaccinationManagementSystem"
+        tools:ignore="ExtraText">
+
+        <!-- Màn hình đăng nhập: Activity khởi động chính -->
+        <activity
+            android:name=".LoginActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+
+        <!-- Các activity còn lại -->
+        <activity android:name=".MainActivity" android:exported="false" />
+        <activity android:name=".RegisterActivity" android:exported="false" />
+        <activity android:name=".ForgotPasswordActivity" android:exported="false" />
+        <activity android:name=".AccountActivity" android:exported="false" />
+        <activity android:name=".AppointmentActivity" android:exported="false" />
+        <activity android:name=".CertificateActivity" android:exported="false" />
+        <activity android:name=".NotificationActivity" android:exported="false" />
+        <activity android:name=".QRScannerActivity" android:exported="false" />
+        <activity android:name=".ScheduleActivity" android:exported="false" />
+        <activity android:name=".StatisticsActivity" android:exported="false" />
+        <activity android:name=".SurveyActivity" android:exported="false" />
+        <activity android:name=".UpdateStatusActivity" android:exported="false" />
+        <activity android:name=".VaccineManagementActivity" android:exported="false" />
+        <activity android:name=".UserManagementActivity" android:exported="false" />
+        <activity android:name=".ReportActivity" android:exported="false" />
+        <activity android:name=".AppointmentManagementActivity" android:exported="false" />
+        <activity android:name=".SystemSettingsActivity" android:exported="false" />
+        <activity android:name=".BackupActivity" android:exported="false" />
+        <activity android:name=".ActivityLogActivity" android:exported="false" />
+        <activity android:name=".SettingsActivity" android:exported="false" />
+        <activity android:name=".VaccineSearchActivity" android:exported="false" />
+        <activity android:name=".VaccinationScheduleActivity" android:exported="false" />
+        <activity android:name=".ReminderActivity" android:exported="false" />
+        <activity android:name=".ConsultationActivity" android:exported="false" />
+        <activity android:name=".RatingActivity" android:exported="false" />
+        <activity android:name=".SupportActivity" android:exported="false" />
+        
+        <!-- New Advanced Features -->
+        <activity android:name=".CenterManagementActivity" android:exported="false" />
+        <activity android:name=".QRCheckInActivity" android:exported="false" />
+        <activity android:name=".BatchManagementActivity" android:exported="false" />
+        <activity android:name=".CampaignManagementActivity" android:exported="false" />
+        <activity android:name=".WaitingListManagementActivity" android:exported="false" />
+        <activity android:name=".AdvancedAnalyticsActivity" android:exported="false" />
+        
+        <!-- Clinic/Center Activities -->
+        <activity android:name=".ClinicActivity" android:exported="false" />
+        <activity android:name=".ClinicAppointmentsActivity" android:exported="false" />
+        <activity android:name=".ClinicInventoryActivity" android:exported="false" />
+        <activity android:name=".ClinicVaccinationActivity" android:exported="false" />
+        <activity android:name=".ClinicStatisticsActivity" android:exported="false" />
+        <activity android:name=".ClinicTimeSlotsActivity" android:exported="false" />
+        <activity android:name=".ClinicWaitingListActivity" android:exported="false" />
+        
+        <!-- Các lớp adapter hoặc model (không phải activity) thì KHÔNG cần khai báo -->
+        <!-- Ví dụ: AppointmentAdapter, VaccineAdapter, FeatureAdapter, Vaccine, Feature, VaccinationRecord -->
+    </application>
+
+</manifest>

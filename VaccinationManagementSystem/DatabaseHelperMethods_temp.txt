@@ -1,0 +1,590 @@
+// ========== VACCINATION CENTERS MANAGEMENT ==========
+
+    public boolean addVaccinationCenter(VaccinationCenter center) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        
+        values.put(COLUMN_CENTER_NAME, center.getName());
+        values.put(COLUMN_CENTER_ADDRESS, center.getAddress());
+        values.put(COLUMN_CENTER_DISTRICT, center.getDistrict());
+        values.put(COLUMN_CENTER_PHONE, center.getPhone());
+        values.put(COLUMN_CENTER_HOURS, center.getOperatingHours());
+        values.put(COLUMN_CENTER_CAPACITY, center.getDailyCapacity());
+        values.put(COLUMN_CENTER_ACTIVE, center.isActive() ? 1 : 0);
+        values.put(COLUMN_CENTER_LAT, center.getLatitude());
+        values.put(COLUMN_CENTER_LNG, center.getLongitude());
+        values.put(COLUMN_CREATED_AT_CENTER, getCurrentDateTime());
+        
+        try {
+            long result = db.insert(TABLE_CENTERS, null, values);
+            return result != -1;
+        } catch (Exception e) {
+            Log.e("DatabaseHelper", "Error adding center: " + e.getMessage());
+            return false;
+        } finally {
+            db.close();
+        }
+    }
+
+    public List<VaccinationCenter> getAllCenters() {
+        List<VaccinationCenter> centers = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+        
+        String query = "SELECT * FROM " + TABLE_CENTERS + " WHERE " + COLUMN_CENTER_ACTIVE + " = 1 ORDER BY " + COLUMN_CENTER_NAME;
+        Cursor cursor = db.rawQuery(query, null);
+        
+        if (cursor.moveToFirst()) {
+            do {
+                VaccinationCenter center = new VaccinationCenter();
+                center.setId(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_CENTER_ID)));
+                center.setName(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CENTER_NAME)));
+                center.setAddress(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CENTER_ADDRESS)));
+                center.setDistrict(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CENTER_DISTRICT)));
+                center.setPhone(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CENTER_PHONE)));
+                center.setOperatingHours(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CENTER_HOURS)));
+                center.setDailyCapacity(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_CENTER_CAPACITY)));
+                center.setActive(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_CENTER_ACTIVE)) == 1);
+                center.setLatitude(cursor.getDouble(cursor.getColumnIndexOrThrow(COLUMN_CENTER_LAT)));
+                center.setLongitude(cursor.getDouble(cursor.getColumnIndexOrThrow(COLUMN_CENTER_LNG)));
+                
+                centers.add(center);
+            } while (cursor.moveToNext());
+        }
+        
+        cursor.close();
+        db.close();
+        return centers;
+    }
+
+    public VaccinationCenter getCenterById(int centerId) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        VaccinationCenter center = null;
+        
+        String query = "SELECT * FROM " + TABLE_CENTERS + " WHERE " + COLUMN_CENTER_ID + " = ?";
+        Cursor cursor = db.rawQuery(query, new String[]{String.valueOf(centerId)});
+        
+        if (cursor.moveToFirst()) {
+            center = new VaccinationCenter();
+            center.setId(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_CENTER_ID)));
+            center.setName(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CENTER_NAME)));
+            center.setAddress(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CENTER_ADDRESS)));
+            center.setDistrict(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CENTER_DISTRICT)));
+            center.setPhone(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CENTER_PHONE)));
+            center.setOperatingHours(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CENTER_HOURS)));
+            center.setDailyCapacity(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_CENTER_CAPACITY)));
+            center.setActive(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_CENTER_ACTIVE)) == 1);
+        }
+        
+        cursor.close();
+        db.close();
+        return center;
+    }
+
+    public List<VaccinationCenter> getCentersByDistrict(String district) {
+        List<VaccinationCenter> centers = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+        
+        String query = "SELECT * FROM " + TABLE_CENTERS + " WHERE " + COLUMN_CENTER_DISTRICT + " = ? AND " + 
+                      COLUMN_CENTER_ACTIVE + " = 1";
+        Cursor cursor = db.rawQuery(query, new String[]{district});
+        
+        if (cursor.moveToFirst()) {
+            do {
+                VaccinationCenter center = new VaccinationCenter();
+                center.setId(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_CENTER_ID)));
+                center.setName(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CENTER_NAME)));
+                center.setAddress(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CENTER_ADDRESS)));
+                center.setDistrict(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CENTER_DISTRICT)));
+                center.setDailyCapacity(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_CENTER_CAPACITY)));
+                
+                centers.add(center);
+            } while (cursor.moveToNext());
+        }
+        
+        cursor.close();
+        db.close();
+        return centers;
+    }
+
+    // ========== TIME SLOTS MANAGEMENT ==========
+
+    public boolean addTimeSlot(TimeSlot slot) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        
+        values.put(COLUMN_SLOT_CENTER_ID, slot.getCenterId());
+        values.put(COLUMN_SLOT_DATE, slot.getDate());
+        values.put(COLUMN_SLOT_TIME, slot.getTimeSlot());
+        values.put(COLUMN_SLOT_MAX, slot.getMaxCapacity());
+        values.put(COLUMN_SLOT_CURRENT, slot.getCurrentBookings());
+        values.put(COLUMN_SLOT_ACTIVE, slot.isActive() ? 1 : 0);
+        
+        try {
+            long result = db.insert(TABLE_TIME_SLOTS, null, values);
+            return result != -1;
+        } catch (Exception e) {
+            Log.e("DatabaseHelper", "Error adding time slot: " + e.getMessage());
+            return false;
+        } finally {
+            db.close();
+        }
+    }
+
+    public List<TimeSlot> getAvailableSlots(int centerId, String date) {
+        List<TimeSlot> slots = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+        
+        String query = "SELECT * FROM " + TABLE_TIME_SLOTS + " WHERE " + 
+                      COLUMN_SLOT_CENTER_ID + " = ? AND " + 
+                      COLUMN_SLOT_DATE + " = ? AND " +
+                      COLUMN_SLOT_ACTIVE + " = 1 ORDER BY " + COLUMN_SLOT_TIME;
+        
+        Cursor cursor = db.rawQuery(query, new String[]{String.valueOf(centerId), date});
+        
+        if (cursor.moveToFirst()) {
+            do {
+                TimeSlot slot = new TimeSlot();
+                slot.setId(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_SLOT_ID)));
+                slot.setCenterId(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_SLOT_CENTER_ID)));
+                slot.setDate(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_SLOT_DATE)));
+                slot.setTimeSlot(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_SLOT_TIME)));
+                slot.setMaxCapacity(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_SLOT_MAX)));
+                slot.setCurrentBookings(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_SLOT_CURRENT)));
+                slot.setActive(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_SLOT_ACTIVE)) == 1);
+                
+                slots.add(slot);
+            } while (cursor.moveToNext());
+        }
+        
+        cursor.close();
+        db.close();
+        return slots;
+    }
+
+    public boolean incrementSlotBooking(int slotId) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        
+        String query = "UPDATE " + TABLE_TIME_SLOTS + " SET " + COLUMN_SLOT_CURRENT + " = " + 
+                      COLUMN_SLOT_CURRENT + " + 1 WHERE " + COLUMN_SLOT_ID + " = ?";
+        
+        try {
+            db.execSQL(query, new Object[]{slotId});
+            return true;
+        } catch (Exception e) {
+            Log.e("DatabaseHelper", "Error incrementing slot: " + e.getMessage());
+            return false;
+        } finally {
+            db.close();
+        }
+    }
+
+    public boolean decrementSlotBooking(int slotId) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        
+        String query = "UPDATE " + TABLE_TIME_SLOTS + " SET " + COLUMN_SLOT_CURRENT + " = " + 
+                      COLUMN_SLOT_CURRENT + " - 1 WHERE " + COLUMN_SLOT_ID + " = ? AND " +
+                      COLUMN_SLOT_CURRENT + " > 0";
+        
+        try {
+            db.execSQL(query, new Object[]{slotId});
+            return true;
+        } catch (Exception e) {
+            Log.e("DatabaseHelper", "Error decrementing slot: " + e.getMessage());
+            return false;
+        } finally {
+            db.close();
+        }
+    }
+
+    // ========== CAMPAIGNS MANAGEMENT ==========
+
+    public boolean addCampaign(Campaign campaign) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        
+        values.put(COLUMN_CAMPAIGN_NAME, campaign.getName());
+        values.put(COLUMN_CAMPAIGN_DESC, campaign.getDescription());
+        values.put(COLUMN_CAMPAIGN_START, campaign.getStartDate());
+        values.put(COLUMN_CAMPAIGN_END, campaign.getEndDate());
+        values.put(COLUMN_CAMPAIGN_AGE_GROUP, campaign.getTargetAgeGroup());
+        values.put(COLUMN_CAMPAIGN_HIGH_RISK, campaign.isTargetHighRisk() ? 1 : 0);
+        values.put(COLUMN_CAMPAIGN_STATUS, campaign.getStatus());
+        values.put(COLUMN_CAMPAIGN_CREATED_BY, campaign.getCreatedBy());
+        values.put(COLUMN_CREATED_AT_CAMPAIGN, getCurrentDateTime());
+        
+        try {
+            long result = db.insert(TABLE_CAMPAIGNS, null, values);
+            return result != -1;
+        } catch (Exception e) {
+            Log.e("DatabaseHelper", "Error adding campaign: " + e.getMessage());
+            return false;
+        } finally {
+            db.close();
+        }
+    }
+
+    public List<Campaign> getAllCampaigns() {
+        List<Campaign> campaigns = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+        
+        String query = "SELECT * FROM " + TABLE_CAMPAIGNS + " ORDER BY " + COLUMN_CREATED_AT_CAMPAIGN + " DESC";
+        Cursor cursor = db.rawQuery(query, null);
+        
+        if (cursor.moveToFirst()) {
+            do {
+                Campaign campaign = new Campaign();
+                campaign.setId(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_CAMPAIGN_ID)));
+                campaign.setName(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CAMPAIGN_NAME)));
+                campaign.setDescription(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CAMPAIGN_DESC)));
+                campaign.setStartDate(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CAMPAIGN_START)));
+                campaign.setEndDate(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CAMPAIGN_END)));
+                campaign.setTargetAgeGroup(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CAMPAIGN_AGE_GROUP)));
+                campaign.setTargetHighRisk(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_CAMPAIGN_HIGH_RISK)) == 1);
+                campaign.setStatus(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CAMPAIGN_STATUS)));
+                campaign.setCreatedBy(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_CAMPAIGN_CREATED_BY)));
+                
+                campaigns.add(campaign);
+            } while (cursor.moveToNext());
+        }
+        
+        cursor.close();
+        db.close();
+        return campaigns;
+    }
+
+    public List<Campaign> getActiveCampaigns() {
+        List<Campaign> campaigns = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+        
+        String query = "SELECT * FROM " + TABLE_CAMPAIGNS + " WHERE " + COLUMN_CAMPAIGN_STATUS + " = 'active'";
+        Cursor cursor = db.rawQuery(query, null);
+        
+        if (cursor.moveToFirst()) {
+            do {
+                Campaign campaign = new Campaign();
+                campaign.setId(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_CAMPAIGN_ID)));
+                campaign.setName(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CAMPAIGN_NAME)));
+                campaign.setDescription(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CAMPAIGN_DESC)));
+                campaign.setStartDate(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CAMPAIGN_START)));
+                campaign.setEndDate(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CAMPAIGN_END)));
+                campaign.setStatus(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CAMPAIGN_STATUS)));
+                
+                campaigns.add(campaign);
+            } while (cursor.moveToNext());
+        }
+        
+        cursor.close();
+        db.close();
+        return campaigns;
+    }
+
+    // ========== VACCINE BATCHES MANAGEMENT ==========
+
+    public boolean addVaccineBatch(VaccineBatch batch) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        
+        values.put(COLUMN_BATCH_VACCINE_ID, batch.getVaccineId());
+        values.put(COLUMN_BATCH_NUMBER, batch.getBatchNumber());
+        values.put(COLUMN_BATCH_QUANTITY, batch.getQuantity());
+        values.put(COLUMN_BATCH_RECEIVED, batch.getReceivedDate());
+        values.put(COLUMN_BATCH_EXPIRY, batch.getExpiryDate());
+        values.put(COLUMN_BATCH_CENTER_ID, batch.getCenterId());
+        values.put(COLUMN_BATCH_USED, batch.getUsedQuantity());
+        values.put(COLUMN_BATCH_WASTED, batch.getWastedQuantity());
+        values.put(COLUMN_BATCH_WASTE_REASON, batch.getWastageReason());
+        
+        try {
+            long result = db.insert(TABLE_BATCHES, null, values);
+            return result != -1;
+        } catch (Exception e) {
+            Log.e("DatabaseHelper", "Error adding batch: " + e.getMessage());
+            return false;
+        } finally {
+            db.close();
+        }
+    }
+
+    public List<VaccineBatch> getAllBatches() {
+        List<VaccineBatch> batches = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+        
+        String query = "SELECT b.*, v." + COLUMN_VACCINE_NAME + " as vaccine_name, c." + COLUMN_CENTER_NAME + " as center_name " +
+                      "FROM " + TABLE_BATCHES + " b " +
+                      "LEFT JOIN " + TABLE_VACCINES + " v ON b." + COLUMN_BATCH_VACCINE_ID + " = v." + COLUMN_VACCINE_ID + " " +
+                      "LEFT JOIN " + TABLE_CENTERS + " c ON b." + COLUMN_BATCH_CENTER_ID + " = c." + COLUMN_CENTER_ID +
+                      " ORDER BY b." + COLUMN_BATCH_EXPIRY;
+        
+        Cursor cursor = db.rawQuery(query, null);
+        
+        if (cursor.moveToFirst()) {
+            do {
+                VaccineBatch batch = new VaccineBatch();
+                batch.setId(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_BATCH_ID)));
+                batch.setVaccineId(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_BATCH_VACCINE_ID)));
+                batch.setBatchNumber(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_BATCH_NUMBER)));
+                batch.setQuantity(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_BATCH_QUANTITY)));
+                batch.setReceivedDate(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_BATCH_RECEIVED)));
+                batch.setExpiryDate(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_BATCH_EXPIRY)));
+                batch.setCenterId(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_BATCH_CENTER_ID)));
+                batch.setUsedQuantity(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_BATCH_USED)));
+                batch.setWastedQuantity(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_BATCH_WASTED)));
+                batch.setWastageReason(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_BATCH_WASTE_REASON)));
+                batch.setVaccineName(cursor.getString(cursor.getColumnIndexOrThrow("vaccine_name")));
+                batch.setCenterName(cursor.getString(cursor.getColumnIndexOrThrow("center_name")));
+                
+                batches.add(batch);
+            } while (cursor.moveToNext());
+        }
+        
+        cursor.close();
+        db.close();
+        return batches;
+    }
+
+    public boolean recordVaccineUsage(int batchId, int quantity) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        
+        String query = "UPDATE " + TABLE_BATCHES + " SET " + COLUMN_BATCH_USED + " = " + 
+                      COLUMN_BATCH_USED + " + ? WHERE " + COLUMN_BATCH_ID + " = ?";
+        
+        try {
+            db.execSQL(query, new Object[]{quantity, batchId});
+            return true;
+        } catch (Exception e) {
+            Log.e("DatabaseHelper", "Error recording usage: " + e.getMessage());
+            return false;
+        } finally {
+            db.close();
+        }
+    }
+
+    public boolean recordVaccineWastage(int batchId, int quantity, String reason) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        
+        values.put(COLUMN_BATCH_WASTED, quantity);
+        values.put(COLUMN_BATCH_WASTE_REASON, reason);
+        
+        try {
+            int result = db.update(TABLE_BATCHES, values, COLUMN_BATCH_ID + " = ?", 
+                                  new String[]{String.valueOf(batchId)});
+            return result > 0;
+        } catch (Exception e) {
+            Log.e("DatabaseHelper", "Error recording wastage: " + e.getMessage());
+            return false;
+        } finally {
+            db.close();
+        }
+    }
+
+    // ========== WAITING LIST MANAGEMENT ==========
+
+    public boolean addToWaitingList(WaitingList waitingList) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        
+        values.put(COLUMN_WAIT_USER_ID, waitingList.getUserId());
+        values.put(COLUMN_WAIT_VACCINE, waitingList.getVaccineType());
+        values.put(COLUMN_WAIT_CENTER_ID, waitingList.getPreferredCenterId());
+        values.put(COLUMN_WAIT_DATE, waitingList.getPreferredDate());
+        values.put(COLUMN_WAIT_PRIORITY, waitingList.getPriorityScore());
+        values.put(COLUMN_WAIT_ADDED_AT, getCurrentDateTime());
+        values.put(COLUMN_WAIT_STATUS, waitingList.getStatus());
+        
+        try {
+            long result = db.insert(TABLE_WAITING_LIST, null, values);
+            return result != -1;
+        } catch (Exception e) {
+            Log.e("DatabaseHelper", "Error adding to waiting list: " + e.getMessage());
+            return false;
+        } finally {
+            db.close();
+        }
+    }
+
+    public List<WaitingList> getWaitingListByPriority() {
+        List<WaitingList> waitingLists = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+        
+        String query = "SELECT w.*, u." + COLUMN_FULL_NAME + " as user_name, c." + COLUMN_CENTER_NAME + " as center_name " +
+                      "FROM " + TABLE_WAITING_LIST + " w " +
+                      "LEFT JOIN " + TABLE_USERS + " u ON w." + COLUMN_WAIT_USER_ID + " = u." + COLUMN_USER_ID + " " +
+                      "LEFT JOIN " + TABLE_CENTERS + " c ON w." + COLUMN_WAIT_CENTER_ID + " = c." + COLUMN_CENTER_ID +
+                      " WHERE w." + COLUMN_WAIT_STATUS + " = 'waiting' " +
+                      "ORDER BY w." + COLUMN_WAIT_PRIORITY + " DESC, w." + COLUMN_WAIT_ADDED_AT;
+        
+        Cursor cursor = db.rawQuery(query, null);
+        
+        if (cursor.moveToFirst()) {
+            do {
+                WaitingList wait = new WaitingList();
+                wait.setId(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_WAIT_ID)));
+                wait.setUserId(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_WAIT_USER_ID)));
+                wait.setVaccineType(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_WAIT_VACCINE)));
+                wait.setPreferredCenterId(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_WAIT_CENTER_ID)));
+                wait.setPreferredDate(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_WAIT_DATE)));
+                wait.setPriorityScore(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_WAIT_PRIORITY)));
+                wait.setStatus(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_WAIT_STATUS)));
+                wait.setUserName(cursor.getString(cursor.getColumnIndexOrThrow("user_name")));
+                wait.setCenterName(cursor.getString(cursor.getColumnIndexOrThrow("center_name")));
+                
+                waitingLists.add(wait);
+            } while (cursor.moveToNext());
+        }
+        
+        cursor.close();
+        db.close();
+        return waitingLists;
+    }
+
+    public boolean updateWaitingListStatus(int waitingListId, String status) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        
+        values.put(COLUMN_WAIT_STATUS, status);
+        if ("notified".equals(status)) {
+            values.put(COLUMN_WAIT_NOTIFIED_AT, getCurrentDateTime());
+        }
+        
+        try {
+            int result = db.update(TABLE_WAITING_LIST, values, COLUMN_WAIT_ID + " = ?", 
+                                  new String[]{String.valueOf(waitingListId)});
+            return result > 0;
+        } catch (Exception e) {
+            Log.e("DatabaseHelper", "Error updating waiting list: " + e.getMessage());
+            return false;
+        } finally {
+            db.close();
+        }
+    }
+
+    // ========== NO-SHOW HISTORY MANAGEMENT ==========
+
+    public boolean recordNoShow(NoShowHistory noShow) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        
+        values.put(COLUMN_NO_SHOW_USER_ID, noShow.getUserId());
+        values.put(COLUMN_NO_SHOW_APPOINTMENT_ID, noShow.getAppointmentId());
+        values.put(COLUMN_NO_SHOW_DATE, noShow.getScheduledDate());
+        values.put(COLUMN_CREATED_AT_NO_SHOW, getCurrentDateTime());
+        
+        try {
+            long result = db.insert(TABLE_NO_SHOW, null, values);
+            return result != -1;
+        } catch (Exception e) {
+            Log.e("DatabaseHelper", "Error recording no-show: " + e.getMessage());
+            return false;
+        } finally {
+            db.close();
+        }
+    }
+
+    public int getNoShowCount(int userId) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        
+        String query = "SELECT COUNT(*) FROM " + TABLE_NO_SHOW + " WHERE " + COLUMN_NO_SHOW_USER_ID + " = ?";
+        Cursor cursor = db.rawQuery(query, new String[]{String.valueOf(userId)});
+        
+        int count = 0;
+        if (cursor.moveToFirst()) {
+            count = cursor.getInt(0);
+        }
+        
+        cursor.close();
+        db.close();
+        return count;
+    }
+
+    public List<NoShowHistory> getNoShowHistory(int userId) {
+        List<NoShowHistory> history = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+        
+        String query = "SELECT n.*, u." + COLUMN_FULL_NAME + " as user_name, a." + COLUMN_VACCINE_TYPE + " as vaccine_type " +
+                      "FROM " + TABLE_NO_SHOW + " n " +
+                      "LEFT JOIN " + TABLE_USERS + " u ON n." + COLUMN_NO_SHOW_USER_ID + " = u." + COLUMN_USER_ID + " " +
+                      "LEFT JOIN " + TABLE_APPOINTMENTS + " a ON n." + COLUMN_NO_SHOW_APPOINTMENT_ID + " = a." + COLUMN_APPOINTMENT_ID +
+                      " WHERE n." + COLUMN_NO_SHOW_USER_ID + " = ? " +
+                      "ORDER BY n." + COLUMN_CREATED_AT_NO_SHOW + " DESC";
+        
+        Cursor cursor = db.rawQuery(query, new String[]{String.valueOf(userId)});
+        
+        if (cursor.moveToFirst()) {
+            do {
+                NoShowHistory noShow = new NoShowHistory();
+                noShow.setId(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_NO_SHOW_ID)));
+                noShow.setUserId(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_NO_SHOW_USER_ID)));
+                noShow.setAppointmentId(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_NO_SHOW_APPOINTMENT_ID)));
+                noShow.setScheduledDate(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_NO_SHOW_DATE)));
+                noShow.setCreatedAt(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CREATED_AT_NO_SHOW)));
+                noShow.setUserName(cursor.getString(cursor.getColumnIndexOrThrow("user_name")));
+                noShow.setVaccineType(cursor.getString(cursor.getColumnIndexOrThrow("vaccine_type")));
+                
+                history.add(noShow);
+            } while (cursor.moveToNext());
+        }
+        
+        cursor.close();
+        db.close();
+        return history;
+    }
+
+    // ========== ADVANCED ANALYTICS ==========
+
+    public double getVaccinationRate(String district) {
+        // Mock implementation - in real app, would need population data
+        SQLiteDatabase db = this.getReadableDatabase();
+        
+        String query = "SELECT COUNT(DISTINCT " + COLUMN_RECORD_USER_ID + ") FROM " + TABLE_VACCINATION_RECORDS;
+        Cursor cursor = db.rawQuery(query, null);
+        
+        int vaccinatedCount = 0;
+        if (cursor.moveToFirst()) {
+            vaccinatedCount = cursor.getInt(0);
+        }
+        
+        cursor.close();
+        db.close();
+        
+        // Assuming total population of 10000 (mock data)
+        int totalPopulation = 10000;
+        return (vaccinatedCount * 100.0) / totalPopulation;
+    }
+
+    public double getNoShowRate(int centerId, String startDate, String endDate) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        
+        // Total appointments
+        String queryTotal = "SELECT COUNT(*) FROM " + TABLE_APPOINTMENTS + " a " +
+                           "LEFT JOIN " + TABLE_TIME_SLOTS + " t ON a.slot_id = t." + COLUMN_SLOT_ID +
+                           " WHERE t." + COLUMN_SLOT_CENTER_ID + " = ? AND a." + 
+                           COLUMN_APPOINTMENT_DATE + " BETWEEN ? AND ?";
+        
+        Cursor cursorTotal = db.rawQuery(queryTotal, new String[]{String.valueOf(centerId), startDate, endDate});
+        int total = 0;
+        if (cursorTotal.moveToFirst()) {
+            total = cursorTotal.getInt(0);
+        }
+        cursorTotal.close();
+        
+        // No-show appointments
+        String queryNoShow = "SELECT COUNT(*) FROM " + TABLE_NO_SHOW + " n " +
+                            "LEFT JOIN " + TABLE_APPOINTMENTS + " a ON n." + COLUMN_NO_SHOW_APPOINTMENT_ID + " = a." + COLUMN_APPOINTMENT_ID +
+                            " LEFT JOIN " + TABLE_TIME_SLOTS + " t ON a.slot_id = t." + COLUMN_SLOT_ID +
+                            " WHERE t." + COLUMN_SLOT_CENTER_ID + " = ? AND n." + 
+                            COLUMN_NO_SHOW_DATE + " BETWEEN ? AND ?";
+        
+        Cursor cursorNoShow = db.rawQuery(queryNoShow, new String[]{String.valueOf(centerId), startDate, endDate});
+        int noShows = 0;
+        if (cursorNoShow.moveToFirst()) {
+            noShows = cursorNoShow.getInt(0);
+        }
+        cursorNoShow.close();
+        db.close();
+        
+        if (total == 0) return 0;
+        return (noShows * 100.0) / total;
+    }
+
+
